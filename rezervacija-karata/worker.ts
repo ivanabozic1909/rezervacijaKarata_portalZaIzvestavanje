@@ -1,0 +1,451 @@
+import * as amqp from "amqplib";
+import { db } from "./src/db";
+import { rezervacije } from "./src/db/schema/rezervacija";
+import { rezervisanaMesta } from "./src/db/schema/rezervisanoMesto";
+import { mesta } from "./src/db/schema/mesto";
+import { promoKodovi } from "./src/db/schema/promoKod";
+import { valute } from "./src/db/schema/valuta";
+import { eq, inArray } from "drizzle-orm";
+import { cenaKarte } from "./src/db/schema/cenaKarte";
+
+const EXCHANGE = "rezervacije_exchange";
+const QUEUE_NAME = "rezervacije_queue";
+const RABBIT_URL = process.env.RABBITMQ_URL || "amqp://rabbitmq";
+
+function generateSifra() {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+function generatePromoKod() {
+  return Math.random().toString(36).substring(2, 8).toUpperCase();
+}
+
+// 🔥 KONVERZIJA PREKO OPEN API
+// 🔥 KONVERZIJA PREKO OPEN API (ispravljena verzija)
+async function convertCurrency(
+  amountRSD: number,
+  targetCurrency: string
+) {
+  if (targetCurrency === "RSD") return amountRSD;
+
+  try {
+    const response = await fetch(
+      "https://open.er-api.com/v6/latest/RSD"
+    );
+
+    if (!response.ok) {
+      console.log("❌ API nije dostupan, vraćam RSD cenu");
+      return amountRSD;
+    }
+
+    const data = await response.json();
+
+    const rate = data.rates?.[targetCurrency];
+
+    if (!rate) {
+      console.log("⚠ Kurs nije pronađen, vraćam RSD cenu");
+      return amountRSD;
+    }
+
+    console.log(`💱 Kurs RSD → ${targetCurrency}:`, rate);
+
+    return amountRSD * rate;
+
+  } catch (error) {
+    console.error("❌ Greška pri dohvatu kursa:", error);
+    return amountRSD;
+  }
+}
+
+async function connectWithRetry() {
+  try {
+    const connection = await amqp.connect(RABBIT_URL);
+    console.log("✅ Povezan na RabbitMQ");
+    return connection;
+  } catch {
+    console.log("⏳ Čekam RabbitMQ...");
+    await new Promise((res) => setTimeout(res, 3000));
+    return connectWithRetry();
+  }
+}
+
+async function startWorker() {
+const connection = await connectWithRetry();
+const channel = await connection.createChannel();
+
+// 🔥 Kreiranje exchange
+await channel.assertExchange(EXCHANGE, "fanout", { durable: true });
+
+// 🔥 Kreiranje queue
+const q = await channel.assertQueue(QUEUE_NAME, { durable: true });
+
+// 🔥 Povezivanje queue sa exchange
+await channel.bindQueue(q.queue, EXCHANGE, "");
+
+console.log("🎧 Worker sluša queue...");
+
+channel.consume(q.queue, async (msg) => {
+
+  if (!msg) return;
+
+  try {
+    const data = JSON.parse(msg.content.toString());
+
+    console.log("📩 Primljen event:", data.event);
+
+    // =========================================
+    // ❌ OTKAZIVANJE
+    // =========================================
+   if (data.event === "TICKET_CANCELLED") {
+
+  const { rezervacijaId, sifra, email } = data;
+
+  console.log(`
+------------------------------------
+❌ REZERVACIJA OTKAZANA
+Šifra: ${sifra}
+Email: ${email}
+------------------------------------
+  `);
+
+  // 🔎 Pronađi rezervaciju
+  const rezervacija = await db.query.rezervacije.findFirst({
+    where: eq(rezervacije.rezervacijaId, rezervacijaId),
+  });
+
+  if (!rezervacija) {
+    console.log("⚠ Rezervacija nije pronađena.");
+    channel.ack(msg);
+    return;
+  }
+
+  await db.transaction(async (tx) => {
+
+    // 1️⃣ Postavi status rezervacije
+    await tx
+      .update(rezervacije)
+      .set({ status: "OTKAZANA" })
+      .where(eq(rezervacije.rezervacijaId, rezervacijaId));
+
+    // 2️⃣ Obriši rezervisana mesta
+    await tx
+      .delete(rezervisanaMesta)
+      .where(eq(rezervisanaMesta.rezervacijaId, rezervacijaId));
+
+    // 3️⃣ Pronađi promo kod
+    const promo = await tx.query.promoKodovi.findFirst({
+      where: eq(
+        promoKodovi.kreiranIzRezervacijeId,
+        rezervacijaId
+      ),
+    });
+
+    if (promo) {
+
+      await tx
+        .update(promoKodovi)
+        .set({ status: "NEVAZECI" })
+        .where(eq(promoKodovi.promoKodId, promo.promoKodId));
+
+    }
+
+  });
+
+  channel.ack(msg);
+  return;
+}
+if (data.event === "TICKET_UPDATED") {
+
+  const {
+    rezervacijaId,
+    novaMesta,
+    sifra,
+    email
+  } = data;
+
+  console.log(`
+------------------------------------
+✏️ IZMENA REZERVACIJE
+Šifra: ${sifra}
+Nova mesta: ${novaMesta}
+Vreme: ${data.vreme}
+------------------------------------
+  `);
+
+  // 🔥 1️⃣ UČITAJ REZERVACIJU ODMAH
+  const rezervacija = await db.query.rezervacije.findFirst({
+    where: eq(rezervacije.rezervacijaId, rezervacijaId),
+    with: { valuta: true },
+  });
+
+  if (!rezervacija) {
+    throw new Error("Rezervacija nije pronađena.");
+  }
+
+  // 2️⃣ Provera zauzetosti
+  const vecRezervisana = await db.query.rezervisanaMesta.findMany({
+    where: inArray(rezervisanaMesta.mestoId, novaMesta),
+    with: { rezervacija: true },
+  });
+
+  const zauzeta = vecRezervisana.filter(
+  (r) =>
+    r.rezervacija.status === "AKTIVNA" &&
+    r.rezervacija.koncertId === rezervacija.koncertId &&
+    r.rezervacija.rezervacijaId !== rezervacijaId
+);
+
+  if (zauzeta.length > 0) {
+    throw new Error("Neka mesta su već rezervisana.");
+  }
+
+  // 3️⃣ Ponovni obračun cene
+  const mestaPodaci = await db.query.mesta.findMany({
+    where: inArray(mesta.mestoId, novaMesta),
+    with: { region: true },
+  });
+
+  let novaCena = 0;
+  const sada = new Date();
+
+  for (const m of mestaPodaci) {
+
+    const cenaObj = await db.query.cenaKarte.findFirst({
+      where: (c, { and, eq }) =>
+        and(
+          eq(c.koncertId, rezervacija.koncertId),
+          eq(c.regionSedenjaId, m.region.regionSedenjaId)
+        ),
+    });
+
+    if (!cenaObj) {
+      throw new Error("Cena nije pronađena.");
+    }
+
+    let tempCena = Number(cenaObj.iznos);
+
+    if (
+      cenaObj.datumVazenjaPopusta &&
+      sada <= new Date(cenaObj.datumVazenjaPopusta)
+    ) {
+      tempCena *= 0.9;
+    }
+
+    novaCena += tempCena;
+  }
+
+  let konacnaCena = novaCena;
+
+  if (rezervacija.valuta?.kod !== "RSD") {
+    konacnaCena = await convertCurrency(
+      novaCena,
+      rezervacija.valuta.kod
+    );
+  }
+
+  // 4️⃣ Update baze
+  await db.transaction(async (tx) => {
+
+    await tx
+      .delete(rezervisanaMesta)
+      .where(eq(rezervisanaMesta.rezervacijaId, rezervacijaId));
+
+    await tx.insert(rezervisanaMesta).values(
+      novaMesta.map((mestoId: number) => ({
+        rezervacijaId,
+        mestoId,
+      }))
+    );
+
+    await tx
+      .update(rezervacije)
+      .set({ ukupnaCena: konacnaCena.toFixed(2) })
+      .where(eq(rezervacije.rezervacijaId, rezervacijaId));
+  });
+
+  console.log(`
+------------------------------------
+✅ REZERVACIJA IZMENJENA
+Nova cena: ${konacnaCena.toFixed(2)} ${rezervacija.valuta?.kod}
+------------------------------------
+  `);
+
+  channel.ack(msg);
+  return;
+}
+    // =========================================
+    // 🎟 KREIRANJE REZERVACIJE
+    // =========================================
+    if (data.event === "TICKET_CREATED") {
+
+      const {
+        koncertId,
+        ime,
+        prezime,
+        email,
+        adresa,
+        postanskiBroj,
+        mesto,
+        drzavaId,
+        valutaId,
+        izabranaMesta,
+        promoKod,
+      } = data;
+
+      console.log("📦 Obrada rezervacije za:", ime, prezime);
+
+      // 1️⃣ Provera zauzetosti
+      const vecRezervisana = await db.query.rezervisanaMesta.findMany({
+        where: inArray(rezervisanaMesta.mestoId, izabranaMesta),
+        with: { rezervacija: true },
+      });
+
+     const aktivna = vecRezervisana.filter(
+  (r) =>
+    r.rezervacija.status === "AKTIVNA" &&
+    r.rezervacija.koncertId === koncertId
+);
+
+      if (aktivna.length > 0) {
+        throw new Error("Neka mesta su već rezervisana.");
+      }
+
+      // 2️⃣ Računanje cene
+     const mestaPodaci = await db.query.mesta.findMany({
+  where: inArray(mesta.mestoId, izabranaMesta),
+  with: {
+    region: true,
+  },
+});
+
+      let ukupnaCena = 0;
+      const sada = new Date();
+
+      for (const m of mestaPodaci) {
+
+  const cenaObj = await db.query.cenaKarte.findFirst({
+    where: (c, { and, eq }) =>
+      and(
+        eq(c.koncertId, koncertId),
+        eq(c.regionSedenjaId, m.region.regionSedenjaId)
+      ),
+  });
+
+  if (!cenaObj) {
+    throw new Error("Cena nije pronađena.");
+  }
+
+  let finalCena = Number(cenaObj.iznos);
+  const datumPopusta = cenaObj.datumVazenjaPopusta;
+
+  if (datumPopusta && sada <= new Date(datumPopusta)) {
+    finalCena *= 0.9;
+  }
+
+  ukupnaCena += finalCena;
+}
+
+
+// Promo popust (ako je validan — primeni, ako nije — ignoriši)
+let promoZaUpdate: string | null = null;
+
+if (promoKod) {
+  const promo = await db.query.promoKodovi.findFirst({
+    where: eq(promoKodovi.kod, promoKod),
+  });
+
+  // Samo ako postoji i AKTIVAN je
+  if (promo && promo.status === "AKTIVAN") {
+    ukupnaCena *= 0.95;
+    promoZaUpdate = promo.kod;
+  }
+
+}
+
+ 
+
+      // 3️⃣ Konverzija
+      const valuta = await db.query.valute.findFirst({
+        where: eq(valute.valutaId, valutaId),
+      });
+
+      let finalCena = ukupnaCena;
+
+      if (valuta && valuta.kod !== "RSD") {
+        finalCena = await convertCurrency(ukupnaCena, valuta.kod);
+      }
+
+      // 4️⃣ Kreiranje rezervacije
+      const sifra = generateSifra();
+
+      const [novaRezervacija] = await db
+        .insert(rezervacije)
+        .values({
+          datumKreiranja: new Date(),
+          status: "AKTIVNA",
+          sifra,
+          ime,
+          prezime,
+          email,
+          adresa,
+          postanskiBroj,
+          mesto,
+          ukupnaCena: finalCena.toFixed(2),
+          koncertId,
+          valutaId,
+          drzavaId,
+        })
+        .returning();
+
+
+      // 5️⃣ Upis mesta
+      await db.insert(rezervisanaMesta).values(
+        izabranaMesta.map((mestoId: number) => ({
+          rezervacijaId: novaRezervacija.rezervacijaId,
+          mestoId,
+        }))
+      );
+      // 6️⃣ Ako je promo korišćen — označi ga kao iskorišćen
+if (promoZaUpdate) {
+  await db
+    .update(promoKodovi)
+    .set({
+      status: "ISKORISCEN",
+      iskoriscenURezervacijiId: novaRezervacija.rezervacijaId,
+    })
+    .where(eq(promoKodovi.kod, promoZaUpdate));
+}
+
+// ==========================
+// 6️⃣ Generisanje novog promo koda
+// ==========================
+
+const noviPromoKod = generatePromoKod();
+
+await db.insert(promoKodovi).values({
+  kod: noviPromoKod,
+  status: "AKTIVAN",
+  kreiranIzRezervacijeId: novaRezervacija.rezervacijaId,
+});
+      console.log(`
+------------------------------------
+🎟 Rezervacija uspešna!
+Šifra: ${sifra}
+Cena: ${finalCena.toFixed(2)} ${valuta?.kod}
+🎁 Novi promo kod: ${noviPromoKod}
+------------------------------------
+      `);
+    }
+    
+
+    channel.ack(msg);
+    return;
+
+  } catch (err) {
+    console.error("❌ Greška u obradi:", err);
+    channel.nack(msg, false, false);
+  }
+});
+}
+
+startWorker().catch(console.error);
