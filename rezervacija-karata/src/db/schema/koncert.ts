@@ -33,7 +33,7 @@ export const koncertiRelations = relations(koncerti, ({ one, many }) => ({
     references: [lokacije.lokacijaId],
   }),
 
-  ceneKarata: many(cenaKarte),  // 👈 DODAJ OVO
+  ceneKarata: many(cenaKarte),  
 
   rezervacije: many(rezervacije),
 })); 

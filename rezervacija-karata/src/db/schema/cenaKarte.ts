@@ -8,7 +8,6 @@ export const cenaKarte = pgTable("cena_karte", {
 
   iznos: numeric("iznos").notNull(),
 
-  // datum do kog važi 10% popust
   datumVazenjaPopusta: timestamp("datum_vazenja_popusta"),
   
   koncertId: integer("koncert_id")

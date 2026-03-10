@@ -36,7 +36,7 @@ export default function PodesavanjaForm() {
     }
   };
 
-  // 🔥 Popust po koncertu
+  // Popust po koncertu
   const azurirajPopust = async () => {
     if (!koncertId || !datumPopusta) {
       alert("Izaberite koncert i datum.");

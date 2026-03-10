@@ -14,11 +14,11 @@ export async function GET() {
         ukupnaCena: rezervacije.ukupnaCena,
         status: rezervacije.status,
         sifra: rezervacije.sifra,
-        // Ovde izvlačimo naziv umesto ID-a
+        
         koncertNaziv: koncerti.naziv, 
       })
       .from(rezervacije)
-      // Spajamo tabele preko koncert_id
+      
       .leftJoin(koncerti, eq(rezervacije.koncertId, koncerti.koncertId));
 
     return NextResponse.json(podaci);

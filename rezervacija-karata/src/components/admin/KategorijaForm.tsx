@@ -42,7 +42,7 @@ export default function KategorijaForm() {
       onSubmit={handleSubmit}
       className="space-y-4 max-w-md bg-gray-50 p-6 rounded-lg border"
     >
-      <h2 className="text-xl font-bold">Nova Kategorija</h2>
+      <h2 className="text-xl font-bold">Nova kategorija</h2>
 
       <input
         className="w-full p-2 border rounded"

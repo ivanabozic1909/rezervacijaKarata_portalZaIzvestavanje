@@ -21,7 +21,7 @@ export async function PATCH(req: Request) {
         )
       );
 
-    // 🔴 prvo proveravamo da li rezervacija postoji
+    // prvo proveravamo da li rezervacija postoji
     if (!rez) {
       return NextResponse.json(
         { message: "Rezervacija nije pronađena." },
@@ -36,7 +36,7 @@ export async function PATCH(req: Request) {
       );
     }
 
-    // 🔵 koliko je mesta bilo pre izmene
+    // koliko je mesta bilo pre izmene
     const staraMesta = await db
       .select()
       .from(rezervisanaMesta)
@@ -48,7 +48,7 @@ export async function PATCH(req: Request) {
   where: eq(koncerti.koncertId, rez.koncertId),
 });
 
-    // 🔥 ARHITEKTURA C – API NE MENJA BAZU
+    
     await publishEvent({
       event: "TICKET_UPDATED",
 

@@ -15,7 +15,7 @@ export default function KoncertForm() {
 
   const [message, setMessage] = useState("");
 
-  // 🔹 Učitavanje lokacija i kategorija
+  // Učitavanje lokacija i kategorija
   useEffect(() => {
     fetch("/api/admin/lokacije")
       .then(res => res.json())
@@ -26,7 +26,7 @@ export default function KoncertForm() {
       .then(setKategorije);
   }, []);
 
-  // 🔹 Kada se izabere lokacija → učitaj regione
+ 
   function handleLokacijaChange(id: string) {
   setLokacijaId(id);
   setCene({});
@@ -43,7 +43,7 @@ export default function KoncertForm() {
   setRegioni(lokacija?.regioniSedenja || []);
 }
 
-  // 🔹 Slanje forme
+  //Slanje forme
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setMessage("");
@@ -86,7 +86,7 @@ export default function KoncertForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
 
-      <h2 className="text-2xl font-bold">Novi Koncert</h2>
+      <h2 className="text-2xl font-bold">Novi koncert</h2>
 
       <input
         className="w-full p-3 border rounded"
@@ -111,7 +111,7 @@ export default function KoncertForm() {
         required
       />
 
-      {/* 🔹 Lokacija */}
+      {/* Lokacija */}
       <select
         className="w-full p-3 border rounded"
         value={lokacijaId}
@@ -126,7 +126,7 @@ export default function KoncertForm() {
         ))}
       </select>
 
-      {/* 🔹 Kategorija */}
+      {/* Kategorija */}
       <select
         className="w-full p-3 border rounded"
         value={kategorijaId}
@@ -141,7 +141,7 @@ export default function KoncertForm() {
         ))}
       </select>
 
-      {/* 🔥 Regioni sa unosom cene */}
+      {/* Regioni sa unosom cene */}
       {regioni.length > 0 && (
         <div className="space-y-4 border p-4 rounded">
           <h3 className="font-semibold">Cene po regionima</h3>

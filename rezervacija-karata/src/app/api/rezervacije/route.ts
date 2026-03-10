@@ -36,7 +36,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 🔹 Dohvati koncert (za reporting aplikaciju)
+    
     const koncert = await db.query.koncerti.findFirst({
       where: eq(koncerti.koncertId, Number(koncertId)),
       with: { lokacija: true },

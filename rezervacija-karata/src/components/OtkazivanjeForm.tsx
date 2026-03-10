@@ -4,7 +4,7 @@ import { useState } from "react";
 export default function OtkazivanjeForm() {
   const [podaci, setPodaci] = useState({ sifra: "", email: "" });
 
-  // Ovde koristimo tip direktno da izbegnemo deprecated warning
+  
   const handleSubmit = async (e: React.SyntheticEvent) => {
     e.preventDefault();
     

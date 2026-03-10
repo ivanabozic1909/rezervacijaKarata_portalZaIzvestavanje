@@ -24,7 +24,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // ✅ KLJUČNO — PROVERA STATUSA
+    //PROVERA STATUSA
     if (rez.status !== "AKTIVNA") {
       return NextResponse.json(
         { message: "Rezervacija nije aktivna i ne može se izmeniti." },

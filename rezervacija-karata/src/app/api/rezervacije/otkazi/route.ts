@@ -29,7 +29,7 @@ export async function PATCH(req: Request) {
       );
     }
 
-    // 🔹 Broj karata
+    
     const mesta = await db
       .select()
       .from(rezervisanaMesta)
@@ -37,7 +37,7 @@ export async function PATCH(req: Request) {
 
     const brojKarata = mesta.length;
 
-    // 🔹 Koncert i lokacija
+    
     const koncert = await db
       .select({
         koncertId: koncerti.koncertId,
@@ -51,7 +51,7 @@ export async function PATCH(req: Request) {
 
     const k = koncert[0];
 
-    // 🔥 API samo šalje event
+   
     await publishEvent({
       event: "TICKET_CANCELLED",
 
@@ -72,7 +72,7 @@ export async function PATCH(req: Request) {
     });
 
     return NextResponse.json({
-      message: "Zahtev za otkazivanje je poslat na obradu."
+      message: "Rezervacija je uspesno otkazana."
     });
 
   } catch (error: any) {

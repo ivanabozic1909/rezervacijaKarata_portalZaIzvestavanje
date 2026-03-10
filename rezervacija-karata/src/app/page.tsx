@@ -28,7 +28,7 @@ export default async function HomePage() {
 
     await redis.set(cacheKey, JSON.stringify(data), { EX: 60 });}
 
-    // 🔥 Grupisanje po kategoriji
+    // Grupisanje po kategoriji
     const grupisani = data.reduce((acc: any, koncert: any) => {
       const nazivKategorije =
         koncert.kategorija?.naziv || "Ostalo";

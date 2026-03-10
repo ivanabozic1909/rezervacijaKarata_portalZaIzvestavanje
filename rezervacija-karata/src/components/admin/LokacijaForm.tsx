@@ -21,7 +21,7 @@ export default function LokacijaForm() {
     e.preventDefault();
     setMessage("");
 
-    // 🔹 Validacija zbir kapaciteta
+    // Validacija zbir kapaciteta
     const zbirRegiona = regioni.reduce(
       (acc, r) => acc + Number(r.kapacitet),
       0
@@ -58,7 +58,7 @@ export default function LokacijaForm() {
       className="space-y-6 max-w-2xl bg-gray-50 p-6 rounded-lg border"
     >
       <h2 className="text-2xl font-bold border-b pb-2">
-        Dodavanje Lokacije
+        Dodavanje lokacije
       </h2>
 
       <div className="grid grid-cols-2 gap-4">
@@ -100,7 +100,7 @@ export default function LokacijaForm() {
             onClick={dodajRegion}
             className="text-sm bg-gray-800 text-white px-3 py-1 rounded"
           >
-            + Dodaj Region
+            + Dodaj region
           </button>
         </div>
 

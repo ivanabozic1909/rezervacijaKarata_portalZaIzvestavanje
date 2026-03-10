@@ -7,15 +7,14 @@ export const promoKodovi = pgTable("promo_kod", {
 
   kod: text("kod").notNull(),
 
-  // Aktivan | Iskoriscen | Neaktivan
+  
   status: text("status").notNull(),
 
-  // Rezervacija koja ga je kreirala
+ 
   kreiranIzRezervacijeId: integer("kreiran_iz_rezervacije_id")
     .references(() => rezervacije.rezervacijaId)
     .notNull(),
 
-  // Rezervacija koja ga je iskoristila (nullable)
   iskoriscenURezervacijiId: integer("iskoriscen_u_rezervacije_id")
     .references(() => rezervacije.rezervacijaId),
 });

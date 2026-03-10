@@ -104,7 +104,7 @@ export default async function KoncertDetalj({
   regioni={koncert.ceneKarata.map((c: any) => ({
     ...c.regionSedenja,
     cena: c.iznos,
-    datumVazenjaPopusta: c.datumVazenjaPopusta, // 👈 OVO
+    datumVazenjaPopusta: c.datumVazenjaPopusta, 
   }))}
   valute={valute}
   drzave={drzave}

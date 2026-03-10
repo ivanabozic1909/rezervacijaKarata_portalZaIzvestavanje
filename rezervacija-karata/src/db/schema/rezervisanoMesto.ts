@@ -10,7 +10,7 @@ export const rezervisanaMesta = pgTable("rezervisana_mesta", {
     .references(() => rezervacije.rezervacijaId)
     .notNull(),
 
-  // 🔥 UMESTO regionSedenjaId sada ide mestoId
+  
   mestoId: integer("mesto_id")
     .references(() => mesta.mestoId)
     .notNull(),

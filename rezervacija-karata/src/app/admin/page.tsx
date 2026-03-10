@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-// Importujemo forme koje ćemo sad napraviti
+
 import LokacijaForm from "@/components/admin/LokacijaForm";
 import KoncertForm from "@/components/admin/KoncertForm";
 import PodesavanjaForm from "@/components/admin/PodesavanjaForm";
@@ -12,7 +12,7 @@ export default function AdminPage() {
 
   return (
     <div className="max-w-7xl mx-auto px-6 py-12">
-      <h1 className="text-4xl font-black mb-10 text-gray-900">Upravljanje Sistemom</h1>
+      <h1 className="text-4xl font-black mb-10 text-gray-900">Upravljanje sistemom</h1>
 
       <div className="flex space-x-4 mb-8 border-b pb-4">
         <button onClick={() => setActiveTab("koncerti")} className={`px-4 py-2 rounded-lg ${activeTab === "koncerti" ? "bg-black text-white" : "bg-gray-200"}`}>Koncerti</button>
@@ -23,7 +23,7 @@ export default function AdminPage() {
       </div>
 
       <div className="bg-white p-8 rounded-2xl shadow-sm border">
-        {/* Ovde se prikazuje ono što klikneš */}
+        
         {activeTab === "rezervacije" && <RezervacijeTable />}
         {activeTab === "koncerti" && <KoncertForm />}
         {activeTab === "lokacije" && <LokacijaForm />}

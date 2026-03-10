@@ -12,9 +12,7 @@ export default function IzmenaForm() {
   const [loading, setLoading] = useState(false);
   const [rezervacijaId, setRezervacijaId] = useState<number | null>(null);
 
-  // ========================
-  // LOGIN – DOHVAT REZERVACIJE
-  // ========================
+
   async function handleLogin(e: any) {
     e.preventDefault();
     setLoading(true);
@@ -40,13 +38,11 @@ export default function IzmenaForm() {
     setStep(2);
   }
 
-  // ========================
-  // TOGGLE SEDIŠTA
-  // ========================
+  
   function toggleSeat(mestoId: number, zauzeto: boolean) {
     const selektovano = selectedSeats.includes(mestoId);
 
-    // Ako je moje (plavo) → ukloni ga
+    
     if (selektovano) {
       setSelectedSeats(prev =>
         prev.filter(id => id !== mestoId)
@@ -54,16 +50,14 @@ export default function IzmenaForm() {
       return;
     }
 
-    // Ako je tuđe (crveno) → zabrani klik
+   
     if (zauzeto) return;
 
-    // Ako je slobodno → dodaj
+    
     setSelectedSeats(prev => [...prev, mestoId]);
   }
 
-  // ========================
-  // UPDATE REZERVACIJE
-  // ========================
+ 
   async function handleUpdate() {
     setLoading(true);
     setMessage("");
@@ -109,9 +103,7 @@ export default function IzmenaForm() {
     }, 2000);
   }
 
-  // ========================
-  // STEP 1 – LOGIN
-  // ========================
+ 
   if (step === 1) {
     return (
       <div className="flex justify-center items-center min-h-screen bg-gray-100">
@@ -155,9 +147,7 @@ export default function IzmenaForm() {
     );
   }
 
-  // ========================
-  // STEP 2 – SEDIŠTA
-  // ========================
+ 
   return (
     <div className="p-10">
       <h2 className="text-2xl font-bold mb-6">
@@ -180,7 +170,7 @@ export default function IzmenaForm() {
               const selektovano =
                 selectedSeats.includes(mesto.mestoId);
 
-              // 🔥 KLJUČNO: zauzeto je samo ako postoji
+              //  zauzeto je samo ako postoji
               // rezervacija koja NIJE moja
               const zauzeto = rezervacije.some(
                 (r: any) =>

@@ -33,8 +33,28 @@ export async function POST(req: Request) {
         { status: 400 }
       );
     }
+    if (!naziv || !datumVreme) {
+  return NextResponse.json(
+    { message: "Naziv i datum koncerta su obavezni!" },
+    { status: 400 }
+  );
+}
+const regioniLokacije = await db.query.regionSedenja.findMany({
+  where: eq(regionSedenja.lokacijaId, lId),
+});
 
-    // 1️⃣ Kreiranje koncerta
+for (const region of regioniLokacije) {
+  const cena = body.cene?.[region.regionSedenjaId];
+
+  if (!cena) {
+    return NextResponse.json(
+      { message: "Morate uneti cenu za sve regione." },
+      { status: 400 }
+    );
+  }
+}
+
+    // Kreiranje koncerta
     const [noviKoncert] = await db
       .insert(koncerti)
       .values({
@@ -46,16 +66,12 @@ export async function POST(req: Request) {
       })
       .returning();
 
-   // 2️⃣ Dohvati postojeće regione te lokacije
-const regioniLokacije = await db.query.regionSedenja.findMany({
-  where: eq(regionSedenja.lokacijaId, lId),
-});
+   
 
-// 3️⃣ Za svaki region upiši cenu
+
+//  Za svaki region upisuje se cena
 for (const region of regioniLokacije) {
   const cena = body.cene?.[region.regionSedenjaId];
-
-  if (!cena) continue;
 
   await db.insert(cenaKarte).values({
     iznos: cena.toString(),

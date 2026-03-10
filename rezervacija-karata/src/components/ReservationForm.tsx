@@ -215,7 +215,7 @@ Ukupna cena: ${data.ukupnaCena} ${data.valutaKod}
         <strong>Procena cene: {procenaCene} RSD</strong>
       </div>
 
-      {/* Lepši inputi */}
+      
       <input
         placeholder="Ime"
         className="w-full p-3 rounded-lg border focus:ring-2 focus:ring-black"

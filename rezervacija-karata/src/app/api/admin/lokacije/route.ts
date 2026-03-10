@@ -25,7 +25,7 @@ export async function POST(req: Request) {
       );
     }
 
-    // 🔥 RAČUNANJE UKUPNOG KAPACITETA
+    // RAČUNANJE UKUPNOG KAPACITETA
     const ukupanKapacitet = regioni.reduce(
       (acc: number, r: any) => acc + Number(r.kapacitet),
       0
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
         naziv,
         mesto,
         adresa,
-        ukupanKapacitet,   // 🔥 AUTO IZRAČUNATO
+        ukupanKapacitet,   // AUTO IZRAČUNATO
       }).returning();
 
       for (const r of regioni) {
@@ -78,16 +78,16 @@ export async function POST(req: Request) {
   }
 }
 
-// Opciono: GET metoda ako želiš da izlistaš sve lokacije u adminu
+
 export async function GET() {
     try {
-        // 1. Dohvatamo sve lokacije
+        
         const sveLokacije = await db.select().from(lokacije);
 
-        // 2. Dohvatamo sve regione
+       
         const sviRegioni = await db.select().from(regionSedenja);
 
-        // 3. Ručno spajamo jer je to najsigurniji način da izbegnemo 500 grešku
+        //Vracanje niza lokacija sa regionima koji joj pripadaju
         const data = sveLokacije.map((l) => ({
             ...l,
             regioniSedenja: sviRegioni.filter((r) => r.lokacijaId === l.lokacijaId),

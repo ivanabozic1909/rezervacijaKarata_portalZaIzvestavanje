@@ -10,7 +10,7 @@ export const regionSedenja = pgTable("region_sedenja", {
 
   naziv: text("naziv").notNull(),
 
-  // Kapacitet sada predstavlja broj mesta u tom regionu
+  
   kapacitet: integer("kapacitet").notNull(),
 
 
@@ -31,7 +31,6 @@ export const regionSedenjaRelations = relations(
 
     ceneKarata: many(cenaKarte),
 
-    // 🔥 NOVO — region ima više mesta
     mesta: many(mesta),
   })
 );

@@ -11,13 +11,13 @@ async function startWorker() {
 const connection = await amqp.connect(RABBIT_URL);
 const channel = await connection.createChannel();
 
-// 🔥 Kreiramo exchange
+// Kreiramo exchange
 await channel.assertExchange(EXCHANGE, "fanout", { durable: true });
 
-// 🔥 Kreiramo queue
+//  Kreiramo queue
 const q = await channel.assertQueue(QUEUE_NAME, { durable: true });
 
-// 🔥 Povezujemo queue sa exchange
+//  Povezujemo queue sa exchange
 await channel.bindQueue(q.queue, EXCHANGE, "");
 
 console.log("📊 Reporting worker sluša događaje...");
@@ -160,11 +160,6 @@ if (data.event === "TICKET_CANCELLED") {
 // =====================================
 // IZMENA REZERVACIJE
 // =====================================
-
-// =====================================
-// IZMENA REZERVACIJE
-// =====================================
-
 if (data.event === "TICKET_UPDATED") {
 
   const {

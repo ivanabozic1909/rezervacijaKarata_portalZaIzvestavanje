@@ -16,9 +16,7 @@ async function seed() {
     console.log("🌱 Pokrećem seed...");
 
    
-    // =====================
-    // DRŽAVE
-    // =====================
+   
     await db.insert(drzave).values([
       { naziv: "Srbija" },
       { naziv: "Hrvatska" },
@@ -30,9 +28,7 @@ async function seed() {
 
     console.log("✅ Države unete");
 
-    // =====================
-    // VALUTE
-    // =====================
+   
     await db.insert(valute).values([
     {
       kod: "RSD",
