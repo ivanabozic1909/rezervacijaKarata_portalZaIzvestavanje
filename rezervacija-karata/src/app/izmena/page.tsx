@@ -172,9 +172,10 @@ export default function IzmenaForm() {
 
               //  zauzeto je samo ako postoji
               // rezervacija koja NIJE moja
-              const zauzeto = rezervacije.some(
+             const zauzeto = rezervacije.some(
                 (r: any) =>
-                  r.rezervacijaId !== rezervacijaId
+                  r.rezervacija?.status === "AKTIVNA" &&
+                  r.rezervacija?.rezervacijaId !== rezervacijaId
               );
 
               let boja = "bg-green-500 hover:bg-green-600";

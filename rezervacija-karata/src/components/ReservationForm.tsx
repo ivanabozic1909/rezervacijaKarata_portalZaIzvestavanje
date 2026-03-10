@@ -177,8 +177,12 @@ Ukupna cena: ${data.ukupnaCena} ${data.valutaKod}
           <div className="grid grid-cols-6 gap-2">
             {region.mesta.map((mesto: any) => {
               const zauzeto =
-                Array.isArray(mesto.rezervacije) &&
-                mesto.rezervacije.length > 0;
+                  Array.isArray(mesto.rezervacije) &&
+                  mesto.rezervacije.some(
+                    (r: any) =>
+                      r.rezervacija?.koncertId === koncertId &&
+                      r.rezervacija?.status === "AKTIVNA"
+                  );
 
               const selektovano =
                 selectedSeats.includes(mesto.mestoId);

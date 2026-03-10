@@ -22,7 +22,12 @@ export async function GET(
         with: {
           mesta: {
             with: {
-              rezervacije: true,
+              
+              rezervacije: {
+      with: {
+        rezervacija: true,
+      },
+    },
             },
           },
         },
